@@ -115,6 +115,42 @@ def inflation_trend(conn):
     return pd.read_sql_query(sql, conn, params=[INFLATION])
 
 
+def list_countries(conn):
+    """Country names, in alphabetical order."""
+    rows = conn.execute("SELECT country_name FROM countries ORDER BY country_name")
+    return [name for (name,) in rows]
+
+
+def list_indicators(conn):
+    """(code, name) pairs for every indicator, in alphabetical order of name."""
+    return conn.execute(
+        "SELECT indicator_code, indicator_name FROM indicators ORDER BY indicator_name"
+    ).fetchall()
+
+
+def year_range(conn):
+    """(first_year, last_year) found in the observations."""
+    return conn.execute("SELECT MIN(year), MAX(year) FROM observations").fetchone()
+
+
+def indicator_series(conn, indicator_code, countries, start_year, end_year):
+    """One indicator over time for the chosen countries (long format)."""
+    if not countries:
+        return pd.DataFrame(columns=["country", "year", "value"])
+    marks = ", ".join("?" for _ in countries)
+    sql = f"""
+    SELECT c.country_name AS country, o.year, o.value
+    FROM observations AS o
+    JOIN countries AS c ON c.country_code = o.country_code
+    WHERE o.indicator_code = ?
+      AND c.country_name IN ({marks})
+      AND o.year BETWEEN ? AND ?
+    ORDER BY c.country_name, o.year
+    """
+    params = [indicator_code, *countries, start_year, end_year]
+    return pd.read_sql_query(sql, conn, params=params)
+
+
 if __name__ == "__main__":
     import sqlite3
 

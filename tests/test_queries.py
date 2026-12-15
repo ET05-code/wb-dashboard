@@ -84,3 +84,31 @@ def test_moving_average_needs_five_years(tmp_path):
     assert trend["moving_avg_5y"].iloc[:4].isna().all()
     assert trend["moving_avg_5y"].iloc[4] == pytest.approx(3.0)
     assert trend["moving_avg_5y"].iloc[5] == pytest.approx(4.0)
+
+    
+
+def test_indicator_series_filters_country_and_years(tmp_path):
+    conn = build_db(tmp_path, [
+        ("CMR", GDP, 2000, 1.0),
+        ("CMR", GDP, 2001, 2.0),
+        ("CMR", GDP, 2002, 3.0),
+        ("IND", GDP, 2001, 9.0),
+    ])
+    series = queries.indicator_series(conn, GDP, ["Cameroon"], 2001, 2002)
+    assert series["country"].unique().tolist() == ["Cameroon"]
+    assert series["year"].tolist() == [2001, 2002]
+    assert series["value"].tolist() == [2.0, 3.0]
+
+
+def test_indicator_series_with_no_countries_is_empty(tmp_path):
+    conn = build_db(tmp_path, [("CMR", GDP, 2000, 1.0)])
+    series = queries.indicator_series(conn, GDP, [], 2000, 2001)
+    assert series.empty
+    assert list(series.columns) == ["country", "year", "value"]
+
+
+def test_list_helpers(tmp_path):
+    conn = build_db(tmp_path, [("CMR", GDP, 2000, 1.0), ("CMR", GDP, 2004, 2.0)])
+    assert queries.list_countries(conn) == sorted(fetch_data.COUNTRIES.values())
+    assert (GDP, "GDP per capita (US$)") in queries.list_indicators(conn)
+    assert queries.year_range(conn) == (2000, 2004)
