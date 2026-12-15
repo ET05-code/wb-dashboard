@@ -6,7 +6,7 @@ An interactive dashboard comparing Cameroon, India, Germany, Ireland, Canada and
 Netherlands on GDP per capita, population, unemployment, internet use, life expectancy
 and inflation, 2000 to 2024. Data comes from the World Bank API.
 
-**Live demo:** _add your Streamlit link here after deploying_
+**Live demo:** https://wb-dashboard-risfcyyatb4usdmpesrjj7.streamlit.app/
 
 ![dashboard screenshot](docs/dashboard.png)
 
